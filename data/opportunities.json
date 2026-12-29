@@ -1,23 +1,71 @@
 {
   "version": "1.0",
   "country": "Tunisia",
-  "last_updated": null,
-  "opportunities": [],
+  "last_updated": "2026-12-29T20:08:23.542821+00:00",
+  "opportunities": [
+    {
+      "id": "Tender-105436",
+      "country": "Tunisia",
+      "source": "HAICOP",
+      "source_url": "https://www.marchespublics.gov.tn/ar/طلبات-العروض/Tender-105436",
+      "title": "أشغال توسعة بالمدارس الإبتدائية والإعدادية والمعاهد بأريانة",
+      "buyer": "المندوبية الجهوية للتربية بأريانة",
+      "publication_date": "29-12-2026",
+      "status": "تم النشر",
+      "procedure": "طلب عروض مفتوح",
+      "financing": "الميزانية",
+      "category": "أشغـال/ هندسة مدنية",
+      "deadline": "01-02-2027",
+      "lots": [
+        {
+          "number": 1,
+          "title": "أشغال بناء قاعة تدريس عاديّة بالمدرسة الابتدائيّة سكّرة البريد بسكّرة",
+          "location": null,
+          "guarantee_tnd": null
+        },
+        {
+          "number": 2,
+          "title": "أشغال بناء قاعة تدريس عادية بالمدرسة الابتدائية الحبيب ثامر بأريانة",
+          "location": null,
+          "guarantee_tnd": null
+        },
+        {
+          "number": 3,
+          "title": "أشغال بناء قاعة تدريس عادية ومدرج بالمدرسة الابتدائية أريانة الصغرى بروّاد",
+          "location": null,
+          "guarantee_tnd": null
+        },
+        {
+          "number": 4,
+          "title": "أشغال بناء فضاء للقسم التحضيري بالمدرسة الابتدائية المباركة 2 بسيدي ثابت",
+          "location": null,
+          "guarantee_tnd": null
+        },
+        {
+          "number": 5,
+          "title": "أشغال بناء قاعة تدريس عادية وفضاء للقسم التحضيري بالمدرسة الابتدائية الباهي الأدغم بسكّرة",
+          "location": null,
+          "guarantee_tnd": null
+        }
+      ],
+      "verified_at": "2026-12-29T20:08:20.931205+00:00"
+    }
+  ],
   "source_checks": [
     {
       "name": "HAICOP - Tunisia Public Tenders",
       "url": "https://www.marchespublics.gov.tn/ar/طلبات-العروض",
       "status": "reachable",
       "http_code": 200,
-      "checked_at": "2026-12-29T19:47:11.009838+00:00"
+      "checked_at": "2026-12-29T20:08:20.931228+00:00"
     },
     {
       "name": "CEPEX - Tunisia Export",
       "url": "https://www.cepex.nat.tn/tunisia-export",
       "status": "unavailable",
       "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1011)>",
-      "checked_at": "2026-12-29T19:47:12.554679+00:00"
+      "checked_at": "2026-12-29T20:08:22.391712+00:00"
     }
   ],
-  "last_checked_utc": "2026-12-29T19:47:13.936103+00:00"
+  "last_checked_utc": "2026-12-29T20:08:23.542821+00:00"
 }
