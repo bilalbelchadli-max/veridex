@@ -1,3 +1,4 @@
+
 name: VERIDEX Data Update
 
 on:
@@ -8,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: veridex-data-update
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -15,6 +20,8 @@ jobs:
     steps:
       - name: Download repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Prepare Python
         uses: actions/setup-python@v5
@@ -27,10 +34,21 @@ jobs:
       - name: Run data updater
         run: python scripts/update_data.py
 
-      - name: Save updated data
+      - name: Synchronize and save updated data
         run: |
           git config user.name "VERIDEX Bot"
           git config user.email "veridex-bot@users.noreply.github.com"
+
+          git fetch origin main
+          git reset --hard origin/main
+
+          python scripts/update_data.py
+
           git add data/opportunities.json
-          git diff --cached --quiet || git commit -m "Automated data update"
-          git push
+
+          if git diff --cached --quiet; then
+            echo "No data changes to save."
+          else
+            git commit -m "Automated data update"
+            git push origin HEAD:main
+          fi
