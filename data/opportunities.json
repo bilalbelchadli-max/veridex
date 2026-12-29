@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "country": "Tunisia",
-  "last_updated": "2026-12-29T20:23:13.832726+00:00",
+  "last_updated": "2026-12-29T20:30:08.857415+00:00",
   "opportunities": [
     {
       "id": "Tender-105436",
@@ -48,7 +48,7 @@
           "guarantee_tnd": null
         }
       ],
-      "verified_at": "2026-12-29T20:23:09.865402+00:00"
+      "verified_at": "2026-12-29T20:30:05.390125+00:00"
     }
   ],
   "source_checks": [
@@ -57,15 +57,15 @@
       "url": "https://www.marchespublics.gov.tn/ar/طلبات-العروض",
       "status": "reachable",
       "http_code": 200,
-      "checked_at": "2026-12-29T20:23:09.865435+00:00"
+      "checked_at": "2026-12-29T20:30:05.390154+00:00"
     },
     {
       "name": "CEPEX - Tunisia Export",
       "url": "https://www.cepex.nat.tn/tunisia-export",
       "status": "unavailable",
       "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1011)>",
-      "checked_at": "2026-12-29T20:23:11.937731+00:00"
+      "checked_at": "2026-12-29T20:30:07.084746+00:00"
     }
   ],
-  "last_checked_utc": "2026-12-29T20:23:13.832726+00:00"
+  "last_checked_utc": "2026-12-29T20:30:08.857415+00:00"
 }
