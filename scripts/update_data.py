@@ -1,304 +1,239 @@
 
 import json
-import os
 import re
 import ssl
-from datetime import datetime, timezone
 from html.parser import HTMLParser
 from urllib.request import Request, urlopen
 from urllib.parse import quote
+from datetime import datetime, timezone
 
 import certifi
 
-DATA_FILE = "data/opportunities.json"
-
-TENDER_ID = "Tender-105436"
-
-TENDER_URL = (
+URL = (
     "https://www.marchespublics.gov.tn/ar/"
-    "طلبات-العروض/" + TENDER_ID
+    "طلبات-العروض?keywords=أشغال"
 )
-
-LIST_URL = (
-    "https://www.marchespublics.gov.tn/ar/طلبات-العروض"
-)
-
-SOURCES = [
-    {
-        "name": "HAICOP - Tunisia Public Tenders",
-        "url": LIST_URL
-    },
-    {
-        "name": "CEPEX - Tunisia Export",
-        "url": "https://www.cepex.nat.tn/tunisia-export"
-    }
-]
 
 SSL_CONTEXT = ssl.create_default_context(
     cafile=certifi.where()
 )
 
 
-class TextExtractor(HTMLParser):
+class PageInspector(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.parts = []
+        self.forms = []
+        self.inputs = []
+        self.selects = []
+        self.scripts = []
+        self.links = []
+        self.current_form = None
+        self.current_select = None
+        self.current_link = None
+        self.current_script = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+
+        if tag == "form":
+            self.current_form = {
+                "attributes": a,
+                "inputs": [],
+                "selects": []
+            }
+            self.forms.append(self.current_form)
+
+        elif tag == "input":
+            item = a
+            self.inputs.append(item)
+            if self.current_form is not None:
+                self.current_form["inputs"].append(item)
+
+        elif tag == "select":
+            self.current_select = {
+                "attributes": a,
+                "options": []
+            }
+            self.selects.append(self.current_select)
+            if self.current_form is not None:
+                self.current_form["selects"].append(
+                    self.current_select
+                )
+
+        elif tag == "option" and self.current_select is not None:
+            self.current_select["options"].append(a)
+
+        elif tag == "a":
+            self.current_link = {
+                "attributes": a,
+                "text": ""
+            }
+
+        elif tag == "script":
+            self.current_script = a
 
     def handle_data(self, data):
         value = " ".join(data.split())
-        if value:
-            self.parts.append(value)
+
+        if not value:
+            return
+
+        if self.current_link is not None:
+            self.current_link["text"] += " " + value
+
+    def handle_endtag(self, tag):
+        if tag == "form":
+            self.current_form = None
+
+        elif tag == "select":
+            self.current_select = None
+
+        elif tag == "a":
+            if self.current_link is not None:
+                self.links.append(self.current_link)
+                self.current_link = None
+
+        elif tag == "script":
+            if self.current_script is not None:
+                self.scripts.append(self.current_script)
+                self.current_script = None
 
 
-def fetch_page(url):
+def fetch_html(url):
     request = Request(
         quote(url, safe=":/?&=%#"),
         headers={
             "User-Agent": "Mozilla/5.0 VERIDEX/1.0",
-            "Accept": "text/html,application/xhtml+xml"
+            "Accept": "text/html,application/xhtml+xml",
+            "Accept-Language": "ar,en-US;q=0.9,en;q=0.8"
         }
     )
 
     with urlopen(
         request,
-        timeout=40,
+        timeout=45,
         context=SSL_CONTEXT
     ) as response:
-        if response.status != 200:
-            raise RuntimeError(
-                "HTTP status: " + str(response.status)
-            )
+        print("HTTP STATUS:", response.status)
+        print("FINAL URL:", response.geturl())
+
+        content_type = response.headers.get(
+            "Content-Type", ""
+        )
+        print("CONTENT TYPE:", content_type)
 
         html = response.read().decode(
             response.headers.get_content_charset() or "utf-8",
             errors="replace"
         )
 
-    parser = TextExtractor()
-    parser.feed(html)
-
-    return parser.parts
-
-
-def find_value(parts, marker):
-    for index, part in enumerate(parts):
-        if marker in part:
-            value = part.split(marker, 1)[1].strip()
-            value = value.lstrip(" :：")
-
-            if value:
-                return value
-
-            if index + 1 < len(parts):
-                return parts[index + 1]
-
-    return None
-
-
-def extract_tender(parts):
-    joined = "\n".join(parts)
-
-    if TENDER_ID not in joined:
-        raise ValueError(
-            "Tender ID not found in official page"
-        )
-
-    title = find_value(parts, "الموضوع")
-    buyer = find_value(parts, "المشتري العمومي")
-    publication = find_value(parts, "تاريخ النشر")
-    status = find_value(parts, "الوضعيـة")
-    procedure = find_value(parts, "طريقة الإبرام")
-    financing = find_value(parts, "طريقة التمويل")
-    category = find_value(parts, "طبيعة الطلب العمومي")
-    deadline = find_value(parts, "آخر أجل لقبول العروض")
-
-    if not title or not buyer or not deadline:
-        raise ValueError(
-            "Required tender fields could not be extracted"
-        )
-
-    lots = []
-    current_lot = None
-
-    for index, part in enumerate(parts):
-        match = re.search(r"القسط\s*(\d+)", part)
-
-        if match:
-            if current_lot:
-                lots.append(current_lot)
-
-            current_lot = {
-                "number": int(match.group(1)),
-                "title": None,
-                "location": None,
-                "guarantee_tnd": None
-            }
-
-        elif current_lot and "الموضوع" in part:
-            value = part.split("الموضوع", 1)[1].strip()
-            if value:
-                current_lot["title"] = value
-            elif index + 1 < len(parts):
-                current_lot["title"] = parts[index + 1]
-
-        elif current_lot and "مكان التنفيذ" in part:
-            location_match = re.search(
-                r"مكان التنفيذ\s*:\s*(.*?)\s+مبلغ الضمان",
-                part
-            )
-            guarantee_match = re.search(
-                r"مبلغ الضمان الوقتي.*?:\s*([\d.,]+)",
-                part
-            )
-
-            if location_match:
-                current_lot["location"] = (
-                    location_match.group(1).strip()
-                )
-
-            if guarantee_match:
-                current_lot["guarantee_tnd"] = float(
-                    guarantee_match.group(1).replace(",", ".")
-                )
-
-    if current_lot:
-        lots.append(current_lot)
-
-    return {
-        "id": TENDER_ID,
-        "country": "Tunisia",
-        "source": "HAICOP",
-        "source_url": TENDER_URL,
-        "title": title,
-        "buyer": buyer,
-        "publication_date": publication,
-        "status": status,
-        "procedure": procedure,
-        "financing": financing,
-        "category": category,
-        "deadline": deadline,
-        "lots": lots,
-        "verified_at": datetime.now(
-            timezone.utc
-        ).isoformat()
-    }
-
-
-def check_source(source):
-    checked_at = datetime.now(
-        timezone.utc
-    ).isoformat()
-
-    try:
-        request = Request(
-            quote(source["url"], safe=":/?&=%#"),
-            headers={
-                "User-Agent": "Mozilla/5.0 VERIDEX/1.0"
-            }
-        )
-
-        with urlopen(
-            request,
-            timeout=30,
-            context=SSL_CONTEXT
-        ) as response:
-            return {
-                "name": source["name"],
-                "url": source["url"],
-                "status": (
-                    "reachable"
-                    if 200 <= response.status < 300
-                    else "http_error"
-                ),
-                "http_code": response.status,
-                "checked_at": checked_at
-            }
-
-    except Exception as error:
-        return {
-            "name": source["name"],
-            "url": source["url"],
-            "status": "unavailable",
-            "error": str(error)[:300],
-            "checked_at": checked_at
-        }
+    return html
 
 
 def main():
-    os.makedirs("data", exist_ok=True)
+    print("=" * 60)
+    print("VERIDEX - HAICOP PAGE DIAGNOSTICS")
+    print("UTC:", datetime.now(timezone.utc).isoformat())
+    print("=" * 60)
 
-    if os.path.exists(DATA_FILE):
-        with open(
-            DATA_FILE,
-            "r",
-            encoding="utf-8"
-        ) as file:
-            data = json.load(file)
-    else:
-        data = {
-            "version": "1.0",
-            "country": "Tunisia",
-            "opportunities": []
-        }
+    html = fetch_html(URL)
 
-    if not isinstance(data, dict):
-        raise ValueError("Invalid database format")
+    print("\nHTML LENGTH:", len(html))
+    print("TENDER-105409 FOUND:", "Tender-105409" in html)
+    print("TENDER-105408 FOUND:", "Tender-105408" in html)
 
-    if not isinstance(data.get("opportunities"), list):
-        raise ValueError("Invalid opportunities data")
+    parser = PageInspector()
+    parser.feed(html)
 
-    print("Fetching official HAICOP tender...")
+    print("\n--- FORMS ---")
+    print(json.dumps(
+        parser.forms,
+        ensure_ascii=False,
+        indent=2
+    )[:16000])
 
-    parts = fetch_page(TENDER_URL)
-    tender = extract_tender(parts)
+    print("\n--- INPUTS ---")
+    print(json.dumps(
+        parser.inputs,
+        ensure_ascii=False,
+        indent=2
+    )[:10000])
 
-    opportunities = data["opportunities"]
+    print("\n--- SELECTS ---")
+    print(json.dumps(
+        parser.selects,
+        ensure_ascii=False,
+        indent=2
+    )[:12000])
 
-    existing_index = next(
-        (
-            index
-            for index, item in enumerate(opportunities)
-            if item.get("id") == TENDER_ID
-        ),
-        None
-    )
+    print("\n--- PAGINATION / TENDER LINKS ---")
+    matches = []
 
-    if existing_index is None:
-        opportunities.append(tender)
-        print("New tender added:", TENDER_ID)
-    else:
-        opportunities[existing_index] = tender
-        print("Existing tender updated:", TENDER_ID)
+    for link in parser.links:
+        attrs = link["attributes"]
+        href = str(attrs.get("href", ""))
+        text = link["text"].strip()
 
-    data["source_checks"] = [
-        check_source(source)
-        for source in SOURCES
+        if (
+            re.search(r"Tender-\d+", href, re.I)
+            or re.search(r"page|paginate|draw|start", href, re.I)
+            or text in ["1", "2", "3", "4", "5", "الأخير", "الأول"]
+        ):
+            matches.append({
+                "text": text,
+                "href": href,
+                "attributes": attrs
+            })
+
+    print(json.dumps(
+        matches[:100],
+        ensure_ascii=False,
+        indent=2
+    )[:16000])
+
+    print("\n--- JAVASCRIPT FILES ---")
+    print(json.dumps(
+        parser.scripts,
+        ensure_ascii=False,
+        indent=2
+    )[:12000])
+
+    print("\n--- PAGE SOURCE CLUES ---")
+
+    patterns = [
+        r"Tender-\d+",
+        r"paginate",
+        r"pagination",
+        r"draw",
+        r"recordsTotal",
+        r"recordsFiltered",
+        r"ajax",
+        r"csrf",
+        r"__RequestVerificationToken"
     ]
 
-    data["last_updated"] = datetime.now(
-        timezone.utc
-    ).isoformat()
-
-    data["last_checked_utc"] = data["last_updated"]
-
-    with open(
-        DATA_FILE,
-        "w",
-        encoding="utf-8"
-    ) as file:
-        json.dump(
-            data,
-            file,
-            ensure_ascii=False,
-            indent=2
+    for pattern in patterns:
+        found = re.findall(
+            pattern,
+            html,
+            flags=re.IGNORECASE
         )
+        print(pattern, "=>", len(found), "matches")
 
-    print("VERIDEX extraction completed.")
-    print("Tender:", tender["id"])
-    print("Title:", tender["title"])
-    print("Buyer:", tender["buyer"])
-    print("Lots extracted:", len(tender["lots"]))
-    print("Total opportunities:", len(opportunities))
+    print("\n--- HTML SNIPPETS ---")
+
+    for tender_id in ["Tender-105409", "Tender-105408"]:
+        position = html.find(tender_id)
+
+        if position >= 0:
+            print("\n", tender_id)
+            print(html[
+                max(0, position - 500):
+                position + 1200
+            ])
+
+    print("\nDIAGNOSTIC COMPLETED")
+    print("No opportunity records were modified.")
 
 
 if __name__ == "__main__":
