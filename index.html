@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#09111f">
+<meta name="description" content="VERIDEX - International Business Intelligence">
+<title>VERIDEX | Business Intelligence</title>
+<style>
+:root{--bg:#09111f;--panel:#111d30;--panel2:#16243a;--text:#eef4ff;--muted:#91a3bd;--line:#263750;--green:#30d6a0;--blue:#579bff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.topbar{position:sticky;top:0;z-index:5;background:#0b1627;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:13px 5%;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#30d6a0,#397bff);color:#061526;font-weight:900;font-size:21px}
+.brand strong{font-size:19px;letter-spacing:1px}
+.brand small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.actions{display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:10px 13px}
+.btn.primary{background:var(--green);color:#061a19;border:0;font-weight:bold}
+.container{max-width:1150px;margin:auto;padding:25px 5% 55px}
+.hero{border:1px solid var(--line);border-radius:17px;background:linear-gradient(125deg,#142c40,#102039 55%,#102b30);padding:25px}
+.eyebrow{color:var(--green);font-size:11px;font-weight:bold;letter-spacing:1px}
+h1{font-size:clamp(25px,5vw,38px);margin:12px 0}
+.hero p{color:#b5c4d8;line-height:1.8;max-width:650px;font-size:14px}
+.status{display:inline-flex;align-items:center;gap:7px;border:1px solid #30d6a044;color:var(--green);padding:7px 11px;border-radius:30px;font-size:11px}
+.dot{width:7px;height:7px;background:var(--green);border-radius:50%}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:27px 0 13px;gap:10px}
+.section-title h2{font-size:17px;margin:0}
+.muted{color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px}
+.stat span{display:block;color:var(--muted);font-size:12px}
+.stat strong{display:block;font-size:25px;margin-top:10px}
+.stat small{color:var(--green);font-size:10px}
+.tabs{display:flex;gap:8px;overflow:auto;margin:20px 0 14px}
+.tab{background:transparent;color:var(--muted);border:1px solid var(--line);padding:9px 13px;border-radius:9px;white-space:nowrap}
+.tab.active{background:var(--green);color:#071b19;border-color:var(--green);font-weight:bold}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:13px}
+.toolbar input,.toolbar select{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:11px;border-radius:9px;min-width:0}
+.toolbar input{flex:1;min-width:150px}
+.toolbar select{flex:0 1 150px}
+.opportunities{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.opportunity{display:flex;flex-direction:column;gap:12px}
+.op-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.opportunity h3{font-size:16px;margin:0}
+.opportunity p{font-size:12px;color:var(--muted);line-height:1.7;margin:0}
+.tag{font-size:10px;border-radius:20px;padding:5px 9px;background:#20344b;color:#a9c7eb}
+.tag.green{background:#123b35;color:var(--green)}
+.op-meta{display:flex;gap:13px;flex-wrap:wrap;color:#b6c7dc;font-size:11px}
+.op-actions{display:flex;gap:8px;margin-top:auto}
+.op-actions button{flex:1}
+.empty{display:none;text-align:center;padding:30px;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.lower{display:grid;grid-template-columns:1.2fr .8fr;gap:13px;margin-top:20px}
+.info-list{display:grid;gap:13px;margin-top:14px}
+.info-row{display:flex;justify-content:space-between;gap:12px;font-size:12px}
+.info-row span{color:var(--muted)}
+.notice{margin-top:16px;padding:12px;border-radius:9px;border:1px solid #b58a3944;background:#3a2d171c;color:#e9c88d;font-size:11px;line-height:1.8}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#1d3546;color:white;border:1px solid var(--green);padding:12px 18px;border-radius:10px;z-index:10;transition:.25s;font-size:12px}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.footer{border-top:1px solid var(--line);padding:22px 5%;text-align:center;color:var(--muted);font-size:11px;line-height:2}
+body.light{--bg:#f1f5fa;--panel:#fff;--panel2:#e9f0f8;--text:#17253a;--muted:#64748b;--line:#d9e2ee}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.opportunities,.lower{grid-template-columns:1fr}.container{padding:18px 4% 40px}.hero{padding:20px}.brand strong{font-size:16px}.btn{padding:8px 10px;font-size:12px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+<div class="brand"><div class="logo">V</div><div><strong>VERIDEX</strong><small>BUSINESS INTELLIGENCE</small></div></div>
+<div class="actions"><button class="btn" id="languageBtn">EN</button><button class="btn" id="themeBtn">☼</button></div>
+</header>
+
+<main class="container">
+<section class="hero">
+<div class="eyebrow" data-i18n="eyebrow">منصة ذكاء الأعمال الدولية</div>
+<h1 data-i18n="welcome">اكتشف الفرص التجارية قبل الآخرين.</h1>
+<p data-i18n="intro">منصة لمتابعة الفرص والأسواق الدولية ومساعدة الشركات على اتخاذ قرارات تجارية أفضل.</p>
+<div class="status"><i class="dot"></i><span data-i18n="status">منصة VERIDEX</span></div>
+</section>
+
+<div class="section-title"><h2 data-i18n="overview">نظرة عامة</h2><span class="muted" data-i18n="overviewSub">مركز المعلومات التجارية</span></div>
+<section class="stats">
+<div class="stat"><span data-i18n="total">الفرص المعروضة</span><strong id="totalCount">4</strong><small data-i18n="totalSub">عناصر في النظام</small></div>
+<div class="stat"><span data-i18n="saved">الفرص المحفوظة</span><strong id="savedCount">0</strong><small data-i18n="savedSub">على جهازك</small></div>
+<div class="stat"><span data-i18n="sectors">القطاعات</span><strong>4</strong><small data-i18n="sectorsSub">مجالات مختلفة</small></div>
+<div class="stat"><span data-i18n="markets">الأسواق</span><strong>4</strong><small data-i18n="marketsSub">نطاق دولي</small></div>
+</section>
+
+<div class="tabs">
+<button class="tab active" data-tab="all" data-i18n="all">كل الفرص</button>
+<button class="tab" data-tab="saved" data-i18n="savedTab">المحفوظة</button>
+</div>
+<div class="section-title"><h2 data-i18n="opportunities">الفرص التجارية</h2><span class="muted" data-i18n="searchHint">ابحث وصنّف النتائج</span></div>
+<div class="toolbar">
+<input id="search" type="search" placeholder="ابحث عن فرصة أو دولة...">
+<select id="sector">
+<option value="all" data-i18n="allSectors">كل القطاعات</option>
+<option value="food" data-i18n="food">الغذاء والزراعة</option>
+<option value="industry" data-i18n="industry">الصناعة</option>
+<option value="technology" data-i18n="technology">التكنولوجيا</option>
+<option value="energy" data-i18n="energy">الطاقة</option>
+</select>
+</div>
+<section class="opportunities" id="opportunities"></section>
+<div class="empty" id="empty" data-i18n="empty">لا توجد نتائج مطابقة.</div>
+
+<section class="lower">
+<div class="card">
+<h2 style="font-size:16px" data-i18n="activity">مركز النشاط</h2>
+<div class="info-list">
+<div class="info-row"><strong data-i18n="platform">حالة المنصة</strong><span data-i18n="active">الواجهة جاهزة</span></div>
+<div class="info-row"><strong data-i18n="dataSource">مصادر البيانات</strong><span data-i18n="notConnected">في انتظار الربط</span></div>
+<div class="info-row"><strong data-i18n="automation">الأتمتة</strong><span data-i18n="setup">مرحلة التطوير</span></div>
+</div>
+<div class="notice" data-i18n="notice">الفرص المعروضة أمثلة توضيحية وليست عروضاً تجارية حقيقية. سيتم ربط مصادر موثوقة قبل إطلاق الخدمة.</div>
+</div>
+<div class="card">
+<h2 style="font-size:16px" data-i18n="businessPlan">خدمات الشركات</h2>
+<strong style="font-size:23px">VERIDEX PRO</strong>
+<p class="muted" style="line-height:1.8" data-i18n="planText">تقارير الأسواق والفرص والتحليلات التجارية للشركات.</p>
+<button class="btn primary" id="contactBtn" data-i18n="contact">طلب معلومات</button>
+<p class="muted" data-i18n="coming">نظام الاشتراكات والدفع قيد التطوير.</p>
+</div>
+</section>
+</main>
+<footer class="footer"><strong>VERIDEX</strong><br><span data-i18n="footer">منصة ذكاء الأعمال والفرص التجارية.</span><br>© <span id="year"></span> VERIDEX</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const data=[
+{id:1,sector:"food",country:"إيطاليا",title:"طلب توريد زيت الزيتون",enTitle:"Olive oil sourcing request",description:"مثال توضيحي لطلب توريد زيت الزيتون إلى سوق أوروبي.",enDescription:"Illustrative olive oil sourcing request for a European market.",type:"توريد",enType:"Sourcing"},
+{id:2,sector:"industry",country:"فرنسا",title:"موردون للقطع الصناعية",enTitle:"Industrial parts suppliers",description:"مثال توضيحي لشركة تبحث عن موردين صناعيين.",enDescription:"Illustrative industrial supplier search.",type:"صناعة",enType:"Industry"},
+{id:3,sector:"technology",country:"ألمانيا",title:"حلول برمجية للشركات",enTitle:"Business software solutions",description:"مثال توضيحي لاحتياجات التحول الرقمي.",enDescription:"Illustrative digital transformation need.",type:"تقنية",enType:"Technology"},
+{id:4,sector:"energy",country:"إسبانيا",title:"معدات الطاقة الشمسية",enTitle:"Solar energy equipment",description:"مثال توضيحي لفرصة في الطاقة المتجددة.",enDescription:"Illustrative renewable energy opportunity.",type:"طاقة",enType:"Energy"}
+];
+const words={
+ar:{eyebrow:"منصة ذكاء الأعمال الدولية",welcome:"اكتشف الفرص التجارية قبل الآخرين.",intro:"منصة لمتابعة الفرص والأسواق الدولية ومساعدة الشركات على اتخاذ قرارات تجارية أفضل.",status:"منصة VERIDEX",overview:"نظرة عامة",overviewSub:"مركز المعلومات التجارية",total:"الفرص المعروضة",totalSub:"عناصر في النظام",saved:"الفرص المحفوظة",savedSub:"على جهازك",sectors:"القطاعات",sectorsSub:"مجالات مختلفة",markets:"الأسواق",marketsSub:"نطاق دولي",all:"كل الفرص",savedTab:"المحفوظة",opportunities:"الفرص التجارية",searchHint:"ابحث وصنّف النتائج",allSectors:"كل القطاعات",food:"الغذاء والزراعة",industry:"الصناعة",technology:"التكنولوجيا",energy:"الطاقة",empty:"لا توجد نتائج مطابقة.",activity:"مركز النشاط",platform:"حالة المنصة",active:"الواجهة جاهزة",dataSource:"مصادر البيانات",notConnected:"في انتظار الربط",automation:"الأتمتة",setup:"مرحلة التطوير",notice:"الفرص المعروضة أمثلة توضيحية وليست عروضاً تجارية حقيقية. سيتم ربط مصادر موثوقة قبل إطلاق الخدمة.",businessPlan:"خدمات الشركات",planText:"تقارير الأسواق والفرص والتحليلات التجارية للشركات.",contact:"طلب معلومات",coming:"نظام الاشتراكات والدفع قيد التطوير.",footer:"منصة ذكاء الأعمال والفرص التجارية.",save:"حفظ",remove:"إزالة الحفظ",details:"التفاصيل",savedMsg:"تم حفظ الفرصة",removedMsg:"تمت إزالة الفرصة",contactMsg:"سيتم إضافة وسيلة التواصل قريباً.",searchPlaceholder:"ابحث عن فرصة أو دولة...",country:"الدولة",category:"القطاع",demo:"مثال"},
+en:{eyebrow:"INTERNATIONAL BUSINESS INTELLIGENCE",welcome:"Discover business opportunities before others.",intro:"Track international markets and help companies make better business decisions.",status:"VERIDEX PLATFORM",overview:"Overview",overviewSub:"Business information center",total:"Listed opportunities",totalSub:"Items in the system",saved:"Saved opportunities",savedSub:"On your device",sectors:"Sectors",sectorsSub:"Different fields",markets:"Markets",marketsSub:"International scope",all:"All opportunities",savedTab:"Saved",opportunities:"Business opportunities",searchHint:"Search and filter results",allSectors:"All sectors",food:"Food & Agriculture",industry:"Industry",technology:"Technology",energy:"Energy",empty:"No matching results.",activity:"Activity center",platform:"Platform status",active:"Interface ready",dataSource:"Data sources",notConnected:"Awaiting connection",automation:"Automation",setup:"In development",notice:"Displayed opportunities are illustrative examples, not real commercial offers. Trusted sources will be connected before service launch.",businessPlan:"Business services",planText:"Market reports, opportunities and business analysis for companies.",contact:"Request information",coming:"Subscriptions and payments are under development.",footer:"Business intelligence and commercial opportunities.",save:"Save",remove:"Remove saved",details:"Details",savedMsg:"Opportunity saved",removedMsg:"Opportunity removed",contactMsg:"Contact options will be added soon.",searchPlaceholder:"Search opportunity or country...",country:"Country",category:"Sector",demo:"Example"}
+};
+let lang="ar",tab="all",sector="all",query="",saved=new Set();
+try{const x=JSON.parse(localStorage.getItem("veridex_saved")||"[]");if(Array.isArray(x))saved=new Set(x.filter(Number.isInteger));}catch(e){}
+const $=id=>document.getElementById(id),t=k=>words[lang][k]||k;
+function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2200);}
+function persist(){try{localStorage.setItem("veridex_saved",JSON.stringify([...saved]));}catch(e){toast("تعذر الحفظ على الجهاز");}}
+function render(){
+const list=$("opportunities");list.replaceChildren();
+const results=data.filter(x=>{
+const text=(x.title+" "+x.enTitle+" "+x.country+" "+x.description).toLowerCase();
+return text.includes(query.toLowerCase())&&(sector==="all"||x.sector===sector)&&(tab==="all"||saved.has(x.id));
+});
+results.forEach(x=>{
+const card=document.createElement("article");card.className="card opportunity";
+const head=document.createElement("div");head.className="op-head";
+const h=document.createElement("h3");h.textContent=lang==="ar"?x.title:x.enTitle;
+const tag=document.createElement("span");tag.className="tag green";tag.textContent=t("demo");
+head.append(h,tag);
+const p=document.createElement("p");p.textContent=lang==="ar"?x.description:x.enDescription;
+const meta=document.createElement("div");meta.className="op-meta";
+const c=document.createElement("span");c.textContent="🌍 "+t("country")+": "+x.country;
+const s=document.createElement("span");s.textContent="▦ "+t("category")+": "+t(x.sector);
+meta.append(c,s);
+const actions=document.createElement("div");actions.className="op-actions";
+const save=document.createElement("button");save.className="btn";save.textContent=saved.has(x.id)?"★ "+t("remove"):"☆ "+t("save");
+save.addEventListener("click",()=>{if(saved.has(x.id)){saved.delete(x.id);toast(t("removedMsg"));}else{saved.add(x.id);toast(t("savedMsg"));}persist();render();});
+const detail=document.createElement("button");detail.className="btn primary";detail.textContent=t("details");detail.addEventListener("click",()=>toast((lang==="ar"?x.title:x.enTitle)+" — "+x.country));
+actions.append(save,detail);card.append(head,p,meta,actions);list.append(card);
+});
+$("empty").style.display=results.length?"none":"block";
+$("totalCount").textContent=data.length;$("savedCount").textContent=saved.size;
+}
+function setLanguage(next){
+lang=next;document.documentElement.lang=next;document.documentElement.dir=next==="ar"?"rtl":"ltr";
+document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(words[next][key])el.textContent=words[next][key];});
+$("search").placeholder=t("searchPlaceholder");$("languageBtn").textContent=next==="ar"?"EN":"AR";render();
+}
+$("search").addEventListener("input",e=>{query=e.target.value;render();});
+$("sector").addEventListener("change",e=>{sector=e.target.value;render();});
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));render();}));
+$("languageBtn").addEventListener("click",()=>setLanguage(lang==="ar"?"en":"ar"));
+$("themeBtn").addEventListener("click",()=>document.body.classList.toggle("light"));
+$("contactBtn").addEventListener("click",()=>toast(t("contactMsg")));
+$("year").textContent=new Date().getFullYear();
+setLanguage("ar");
+</script>
+</body>
+</html>
