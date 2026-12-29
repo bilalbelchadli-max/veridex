@@ -1,8 +1,10 @@
 
 import json
 import os
+import re
 import ssl
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from urllib.request import Request, urlopen
 from urllib.parse import quote
 
@@ -10,10 +12,21 @@ import certifi
 
 DATA_FILE = "data/opportunities.json"
 
+TENDER_ID = "Tender-105436"
+
+TENDER_URL = (
+    "https://www.marchespublics.gov.tn/ar/"
+    "طلبات-العروض/" + TENDER_ID
+)
+
+LIST_URL = (
+    "https://www.marchespublics.gov.tn/ar/طلبات-العروض"
+)
+
 SOURCES = [
     {
         "name": "HAICOP - Tunisia Public Tenders",
-        "url": "https://www.marchespublics.gov.tn/ar/طلبات-العروض"
+        "url": LIST_URL
     },
     {
         "name": "CEPEX - Tunisia Export",
@@ -26,42 +39,178 @@ SSL_CONTEXT = ssl.create_default_context(
 )
 
 
-def check_source(source):
-    checked_at = datetime.now(
-        timezone.utc
-    ).isoformat()
+class TextExtractor(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
 
-    safe_url = quote(
-        source["url"],
-        safe=":/?&=%#"
-    )
+    def handle_data(self, data):
+        value = " ".join(data.split())
+        if value:
+            self.parts.append(value)
 
+
+def fetch_page(url):
     request = Request(
-        safe_url,
+        quote(url, safe=":/?&=%#"),
         headers={
             "User-Agent": "Mozilla/5.0 VERIDEX/1.0",
             "Accept": "text/html,application/xhtml+xml"
         }
     )
 
+    with urlopen(
+        request,
+        timeout=40,
+        context=SSL_CONTEXT
+    ) as response:
+        if response.status != 200:
+            raise RuntimeError(
+                "HTTP status: " + str(response.status)
+            )
+
+        html = response.read().decode(
+            response.headers.get_content_charset() or "utf-8",
+            errors="replace"
+        )
+
+    parser = TextExtractor()
+    parser.feed(html)
+
+    return parser.parts
+
+
+def find_value(parts, marker):
+    for index, part in enumerate(parts):
+        if marker in part:
+            value = part.split(marker, 1)[1].strip()
+            value = value.lstrip(" :：")
+
+            if value:
+                return value
+
+            if index + 1 < len(parts):
+                return parts[index + 1]
+
+    return None
+
+
+def extract_tender(parts):
+    joined = "\n".join(parts)
+
+    if TENDER_ID not in joined:
+        raise ValueError(
+            "Tender ID not found in official page"
+        )
+
+    title = find_value(parts, "الموضوع")
+    buyer = find_value(parts, "المشتري العمومي")
+    publication = find_value(parts, "تاريخ النشر")
+    status = find_value(parts, "الوضعيـة")
+    procedure = find_value(parts, "طريقة الإبرام")
+    financing = find_value(parts, "طريقة التمويل")
+    category = find_value(parts, "طبيعة الطلب العمومي")
+    deadline = find_value(parts, "آخر أجل لقبول العروض")
+
+    if not title or not buyer or not deadline:
+        raise ValueError(
+            "Required tender fields could not be extracted"
+        )
+
+    lots = []
+    current_lot = None
+
+    for index, part in enumerate(parts):
+        match = re.search(r"القسط\s*(\d+)", part)
+
+        if match:
+            if current_lot:
+                lots.append(current_lot)
+
+            current_lot = {
+                "number": int(match.group(1)),
+                "title": None,
+                "location": None,
+                "guarantee_tnd": None
+            }
+
+        elif current_lot and "الموضوع" in part:
+            value = part.split("الموضوع", 1)[1].strip()
+            if value:
+                current_lot["title"] = value
+            elif index + 1 < len(parts):
+                current_lot["title"] = parts[index + 1]
+
+        elif current_lot and "مكان التنفيذ" in part:
+            location_match = re.search(
+                r"مكان التنفيذ\s*:\s*(.*?)\s+مبلغ الضمان",
+                part
+            )
+            guarantee_match = re.search(
+                r"مبلغ الضمان الوقتي.*?:\s*([\d.,]+)",
+                part
+            )
+
+            if location_match:
+                current_lot["location"] = (
+                    location_match.group(1).strip()
+                )
+
+            if guarantee_match:
+                current_lot["guarantee_tnd"] = float(
+                    guarantee_match.group(1).replace(",", ".")
+                )
+
+    if current_lot:
+        lots.append(current_lot)
+
+    return {
+        "id": TENDER_ID,
+        "country": "Tunisia",
+        "source": "HAICOP",
+        "source_url": TENDER_URL,
+        "title": title,
+        "buyer": buyer,
+        "publication_date": publication,
+        "status": status,
+        "procedure": procedure,
+        "financing": financing,
+        "category": category,
+        "deadline": deadline,
+        "lots": lots,
+        "verified_at": datetime.now(
+            timezone.utc
+        ).isoformat()
+    }
+
+
+def check_source(source):
+    checked_at = datetime.now(
+        timezone.utc
+    ).isoformat()
+
     try:
+        request = Request(
+            quote(source["url"], safe=":/?&=%#"),
+            headers={
+                "User-Agent": "Mozilla/5.0 VERIDEX/1.0"
+            }
+        )
+
         with urlopen(
             request,
             timeout=30,
             context=SSL_CONTEXT
         ) as response:
-
-            status_code = response.status
-
             return {
                 "name": source["name"],
                 "url": source["url"],
                 "status": (
                     "reachable"
-                    if 200 <= status_code < 300
+                    if 200 <= response.status < 300
                     else "http_error"
                 ),
-                "http_code": status_code,
+                "http_code": response.status,
                 "checked_at": checked_at
             }
 
@@ -89,7 +238,6 @@ def main():
         data = {
             "version": "1.0",
             "country": "Tunisia",
-            "last_updated": None,
             "opportunities": []
         }
 
@@ -99,15 +247,39 @@ def main():
     if not isinstance(data.get("opportunities"), list):
         raise ValueError("Invalid opportunities data")
 
-    results = [
+    print("Fetching official HAICOP tender...")
+
+    parts = fetch_page(TENDER_URL)
+    tender = extract_tender(parts)
+
+    opportunities = data["opportunities"]
+
+    existing_index = next(
+        (
+            index
+            for index, item in enumerate(opportunities)
+            if item.get("id") == TENDER_ID
+        ),
+        None
+    )
+
+    if existing_index is None:
+        opportunities.append(tender)
+        print("New tender added:", TENDER_ID)
+    else:
+        opportunities[existing_index] = tender
+        print("Existing tender updated:", TENDER_ID)
+
+    data["source_checks"] = [
         check_source(source)
         for source in SOURCES
     ]
 
-    data["source_checks"] = results
-    data["last_checked_utc"] = datetime.now(
+    data["last_updated"] = datetime.now(
         timezone.utc
     ).isoformat()
+
+    data["last_checked_utc"] = data["last_updated"]
 
     with open(
         DATA_FILE,
@@ -121,22 +293,12 @@ def main():
             indent=2
         )
 
-    print("VERIDEX source checks completed.")
-
-    for result in results:
-        print(
-            result["name"],
-            result["status"],
-            result.get(
-                "http_code",
-                result.get("error", "")
-            )
-        )
-
-    print(
-        "Existing opportunities preserved:",
-        len(data["opportunities"])
-    )
+    print("VERIDEX extraction completed.")
+    print("Tender:", tender["id"])
+    print("Title:", tender["title"])
+    print("Buyer:", tender["buyer"])
+    print("Lots extracted:", len(tender["lots"]))
+    print("Total opportunities:", len(opportunities))
 
 
 if __name__ == "__main__":
